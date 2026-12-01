@@ -1,0 +1,29 @@
+#!/bin/bash
+set -euo pipefail
+shopt -s inherit_errexit
+
+source "$(dirname "${BASH_SOURCE[0]}")/connection.sh"
+
+(($# == 0)) || fail "Uso: migrate" 2
+require_connection_settings
+
+export FLYWAY_URL="jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}"
+export FLYWAY_USER="$OWNER_ROLE"
+export FLYWAY_PASSWORD="$DB_OWNER_PASSWORD"
+export FLYWAY_CONNECT_RETRIES=5
+export FLYWAY_CONNECT_RETRIES_INTERVAL=5
+export FLYWAY_CREATE_SCHEMAS=false
+export FLYWAY_BASELINE_ON_MIGRATE=false
+export FLYWAY_CLEAN_DISABLED=true
+export FLYWAY_VALIDATE_MIGRATION_NAMING=true
+export FLYWAY_FAIL_ON_MISSING_LOCATIONS=true
+
+schemas=$(list_schemas)
+for schema in $schemas; do
+  echo "Aplicando las migraciones del esquema ${schema}."
+  FLYWAY_SCHEMAS="$schema" \
+    FLYWAY_DEFAULT_SCHEMA="$schema" \
+    FLYWAY_LOCATIONS="filesystem:${DB_ROOT}/migrations/${schema}" \
+    flyway migrate || fail "Fallaron las migraciones del esquema ${schema}."
+done
+echo "Todos los esquemas están al día."

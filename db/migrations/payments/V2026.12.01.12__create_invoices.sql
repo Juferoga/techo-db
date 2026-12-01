@@ -1,0 +1,21 @@
+CREATE TABLE payments.invoices (
+    id uuid NOT NULL,
+    lease_id uuid NOT NULL,
+    unit_id uuid NOT NULL,
+    tenant_user_id text NOT NULL,
+    owner_user_id text NOT NULL,
+    period char(7) NOT NULL,
+    issue_date date NOT NULL,
+    due_date date NOT NULL,
+    total_amount bigint NOT NULL,
+    paid_amount bigint NOT NULL DEFAULT 0,
+    status text NOT NULL,
+    version bigint NOT NULL,
+    created_at timestamptz NOT NULL,
+    updated_at timestamptz NOT NULL,
+    CONSTRAINT invoices_pkey PRIMARY KEY (id),
+    CONSTRAINT invoices_lease_id_period_key UNIQUE (lease_id, period),
+    CONSTRAINT invoices_period_check CHECK (period ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
+    CONSTRAINT invoices_status_check CHECK (status IN ('PENDING', 'PARTIAL', 'PAID', 'OVERDUE')),
+    CONSTRAINT invoices_paid_amount_check CHECK (paid_amount BETWEEN 0 AND total_amount)
+);

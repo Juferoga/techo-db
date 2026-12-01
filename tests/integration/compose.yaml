@@ -1,0 +1,41 @@
+services:
+  postgres:
+    image: ${TECHO_DBTEST_POSTGRES_IMAGE:?}
+    environment:
+      TZ: America/Bogota
+      POSTGRES_DB: techo
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_INITDB_ARGS: --auth-local=trust --auth-host=scram-sha-256
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?}
+      CONTRACTS_DB_PASSWORD: ${CONTRACTS_DB_PASSWORD:?}
+      PAYMENTS_DB_PASSWORD: ${PAYMENTS_DB_PASSWORD:?}
+      MAINTENANCE_DB_PASSWORD: ${MAINTENANCE_DB_PASSWORD:?}
+      BOT_DB_PASSWORD: ${BOT_DB_PASSWORD:?}
+      NOTIFICATIONS_DB_PASSWORD: ${NOTIFICATIONS_DB_PASSWORD:?}
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:?}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+      start_interval: 2s
+      test: [CMD-SHELL, test -f "$$PGDATA/techo-initialized" && pg_isready --host=127.0.0.1 --username=postgres --dbname=techo]
+    mem_limit: 384m
+
+  migrations:
+    image: ${TECHO_DBTEST_MIGRATIONS_IMAGE:?}
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: techo
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 512m
+
+volumes:
+  postgres-data:
